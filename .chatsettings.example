@@ -1,0 +1,37 @@
+{
+  "model": "GigaChat-2-Pro",
+  "preset": {
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "max_tokens": 1024,
+    "function_call": "auto"
+  },
+  "function_files": [
+    "periodic_task_function.json",
+    "list_periodic_tasks_function.json",
+    "delete_periodic_task_function.json"
+  ],
+  "mcp": {
+    "enabled": false,
+    "transport": "stdio",
+    "command": "python",
+    "args": [
+      "mcp_server.py"
+    ],
+    "cwd": ".",
+    "env": {},
+    "function_map": {
+      "periodic_task": "periodic_task",
+      "list_periodic_tasks": "list_periodic_tasks",
+      "delete_periodic_task": "delete_periodic_task"
+    }
+  },
+  "prompts": {
+    "system": "Ты полезный ассистент для управления периодическими задачами.",
+    "user": "Готов начать диалог."
+  },
+  "prompt_descriptions": {
+    "system": "Базовая роль и ограничения ассистента",
+    "user": "Стартовый пользовательский контекст"
+  }
+}

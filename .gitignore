@@ -1,0 +1,35 @@
+# Python/cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+.token
+*.token
+*secret*
+*password*
+.chatsettings
+credentials*.json
+credentials*.yaml
+credentials*.yml
+
+# Logs and temp
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Generated/session outputs
+chat_sessions/
+periodic_tasks_db.json
+results/
+output/
+outputs/
+artifacts/
+reports/
