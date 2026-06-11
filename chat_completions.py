@@ -3,9 +3,7 @@ import json
 import os
 from typing import Any
 
-import requests
-
-from giga_common import auth_headers, get_host
+from chat_completions_api import chat_completions_version_label, post_chat_completions
 
 DEFAULT_MODEL = os.getenv("CHAT_MODEL", "GigaChat-3-Ultra-no-fallback")
 DEFAULT_PROMPT = "Привет! Ответь коротко."
@@ -26,15 +24,7 @@ def create_chat_completion(
         ],
     }
 
-    response = requests.post(
-        f"{get_host()}/v1/chat/completions",
-        json=payload,
-        headers=auth_headers(),
-        verify=False,
-        timeout=60,
-    )
-    response.raise_for_status()
-    return response.json()
+    return post_chat_completions(payload, timeout=60)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -55,6 +45,7 @@ def main() -> None:
         messages = [{"role": "user", "content": args.prompt}]
 
     result = create_chat_completion(messages=messages, model=args.model)
+    print(f"API: chat/completions {chat_completions_version_label()}")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

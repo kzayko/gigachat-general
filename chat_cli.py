@@ -10,7 +10,8 @@ from typing import Any
 
 import requests
 
-from giga_common import auth_headers, get_host
+from chat_completions_api import chat_completions_version_label, post_chat_completions
+from giga_common import get_chat_completions_version
 
 DEFAULT_SETTINGS_FILE = ".chatsettings"
 CHATLOG_FILE = "chatlog.txt"
@@ -181,7 +182,13 @@ def _load_chat_history_from_text(chatlog_path: Path) -> list[dict[str, Any]]:
                 }
             messages.append(msg)
         elif role == "function":
-            messages.append({"role": "function", "content": entry.get("text", "")})
+            function_msg: dict[str, Any] = {
+                "role": "function",
+                "content": entry.get("text", ""),
+            }
+            if entry.get("function"):
+                function_msg["name"] = entry["function"]
+            messages.append(function_msg)
         elif role in ("user", "system"):
             messages.append({"role": role, "content": entry.get("text", "")})
     return messages
@@ -256,18 +263,12 @@ def _prepare_session(
 
 def _send_chat(payload: dict[str, Any]) -> dict[str, Any]:
     started_ms = _now_ms()
-    response = requests.post(
-        f"{get_host()}/v1/chat/completions",
-        json=payload,
-        headers=auth_headers(),
-        verify=False,
-        timeout=120,
-    )
+    response_data = post_chat_completions(payload, timeout=120)
     ended_ms = _now_ms()
-    response.raise_for_status()
     return {
         "request": payload,
-        "response": response.json(),
+        "response": response_data,
+        "api_version": get_chat_completions_version(),
         "started_at_ms": started_ms,
         "ended_at_ms": ended_ms,
         "duration_ms": ended_ms - started_ms,
@@ -527,6 +528,7 @@ def main() -> None:
         mcp_available_tools = set()
 
     print(f"Session directory: {session_dir}")
+    print(f"API: chat/completions {chat_completions_version_label()}")
     print("Type /exit to stop.")
 
     if args.user_text:
@@ -569,7 +571,12 @@ def main() -> None:
             normalized_content, was_object_json = _normalize_function_result_input(user_input)
             if not was_object_json:
                 print(f"auto-wrapped function result: {normalized_content}")
-            function_msg = {"role": "function", "content": normalized_content}
+            function_msg: dict[str, Any] = {
+                "role": "function",
+                "content": normalized_content,
+            }
+            if expected_function_name:
+                function_msg["name"] = expected_function_name
             messages.append(function_msg)
             appended_count += 1
             _append_chatlog(
@@ -678,6 +685,8 @@ def main() -> None:
                     function_content = json.dumps(mcp_result, ensure_ascii=False)
                     print(f"function[{fname}] auto-result> {function_content}")
                     function_msg = {"role": "function", "content": function_content}
+                    if isinstance(fname, str):
+                        function_msg["name"] = fname
                     messages.append(function_msg)
                     _append_chatlog(
                         chatlog_path,

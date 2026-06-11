@@ -4,9 +4,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-import requests
-
-from giga_common import auth_headers, get_host
+from chat_completions_api import chat_completions_version_label, post_chat_completions
 
 DEFAULT_MODEL = os.getenv("CHAT_MODEL", "GigaChat-2-Pro")
 DEFAULT_PROMPT = "Какая погода в Москве на 3 дня?"
@@ -56,15 +54,7 @@ def create_chat_completion_with_functions(
         "function_call": function_call,
     }
 
-    response = requests.post(
-        f"{get_host()}/v1/chat/completions",
-        json=payload,
-        headers=auth_headers(),
-        verify=False,
-        timeout=60,
-    )
-    response.raise_for_status()
-    return response.json()
+    return post_chat_completions(payload, timeout=60)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -112,6 +102,7 @@ def main() -> None:
         function_object=function_object,
         function_call=function_call,
     )
+    print(f"API: chat/completions {chat_completions_version_label()}")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

@@ -1,0 +1,84 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "GigaChat-2",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-2-Max",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-2-Pro",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-2-Reasoning",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-3-Lightning",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-3-Pro",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-3-Ultra",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-3-Ultra-no-fallback",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaFilter-SafetySearch",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "filter"
+    },
+    {
+      "id": "Embeddings",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "embedder"
+    },
+    {
+      "id": "Embeddings-2",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "embedder"
+    },
+    {
+      "id": "EmbeddingsGigaR",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "embedder"
+    },
+    {
+      "id": "GigaEmbeddings-3B-2025-09",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "embedder"
+    }
+  ]
+}
+Saved models list to: models.md

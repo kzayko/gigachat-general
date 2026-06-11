@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,25 @@ TOKEN_FILE = Path(__file__).with_name(".token")
 TOKEN_SKEW_SECONDS = 30
 
 
+def configure_console_utf8() -> None:
+    """Configure Windows console and stdio for readable Cyrillic output."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.kernel32.SetConsoleOutputCP(65001)
+            ctypes.windll.kernel32.SetConsoleCP(65001)
+        except Exception:
+            pass
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def get_env(name: str, fallback: str | None = None) -> str:
     value = os.getenv(name)
     if value:
@@ -31,6 +51,15 @@ def get_env(name: str, fallback: str | None = None) -> str:
 def get_host() -> str:
     # Some files use GPHost, some use GPHOST.
     return get_env("GPHost", "GPHOST").rstrip("/")
+
+
+def get_chat_completions_version() -> int:
+    # CHAT_COMPLETIONS_API_VERSION: 1 (default) or 2 for /v2/chat/completions
+    raw = os.getenv("CHAT_COMPLETIONS_API_VERSION") or os.getenv("GP_CHAT_API_VERSION") or "1"
+    normalized = raw.strip().lower()
+    if normalized in {"2", "v2"}:
+        return 2
+    return 1
 
 
 def _decode_jwt_exp(token: str) -> int | None:

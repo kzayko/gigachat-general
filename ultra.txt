@@ -1,0 +1,36 @@
+=== Шаг 1: запрос модели ===
+function_call.name: text2image
+function_call.arguments: {
+  "query": "Cheburashka, sunrise, cartoon"
+}
+
+=== Шаг 2: результат заглушки image_gen2 ===
+{
+  "status": "fail",
+  "reason": "исчерпан лимит генераций"
+}
+
+=== Шаг 3: ответ модели после передачи результата ===
+content: К сожалению, я не могу сгенерировать изображение из-за исчерпанного лимита. Но ты можешь попробовать представить Чебурашку на рассвете, используя свое воображение!
+{
+  "choices": [
+    {
+      "message": {
+        "content": "К сожалению, я не могу сгенерировать изображение из-за исчерпанного лимита. Но ты можешь попробовать представить Чебурашку на рассвете, используя свое воображение!",
+        "role": "assistant",
+        "functions_state_id": "019eb69a-8ca8-7ca5-ad3b-a9e138570dae"
+      },
+      "index": 0,
+      "finish_reason": "stop"
+    }
+  ],
+  "created": 1781180042,
+  "model": "GigaChat-3-Ultra:32.3.18.5",
+  "object": "chat.completions",
+  "usage": {
+    "prompt_tokens": 947,
+    "completion_tokens": 35,
+    "total_tokens": 982,
+    "precached_prompt_tokens": 0
+  }
+}
