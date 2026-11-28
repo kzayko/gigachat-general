@@ -5,12 +5,12 @@ from pathlib import Path
 from typing import Any
 
 from chat_completions_api import chat_completions_version_label, post_chat_completions
-from giga_common import configure_console_utf8
+from giga_common import INPUT_DIR, configure_console_utf8
 
 DEFAULT_MODEL = os.getenv("CHAT_MODEL", "GigaChat-2-Pro")
 DEFAULT_PROMPT = "Нарисуй розового кота на фоне заката"
-DEFAULT_FUNCTION_JSON = Path(__file__).with_name("image_gen2.json")
-IMAGE_GEN2_FAIL_REASON = "исчерпан лимит генераций"
+DEFAULT_FUNCTION_JSON = INPUT_DIR / "image_gen2.json"
+IMAGE_GEN2_FAIL_REASON = "Вы используете giga.chat в прелогине. Для использования рисования войди по Сбер ID"
 
 
 def image_gen2(arguments: dict[str, Any]) -> dict[str, Any]:

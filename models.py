@@ -6,9 +6,9 @@ from typing import Any
 
 import requests
 
-from giga_common import auth_headers, get_host
+from giga_common import OUTPUT_DIR, auth_headers, get_host
 
-DEFAULT_OUTPUT = "models.md"
+DEFAULT_OUTPUT = str(OUTPUT_DIR / "models.md")
 
 
 def list_models() -> dict[str, Any]:
@@ -59,7 +59,9 @@ def _parse_args() -> argparse.Namespace:
 def main() -> None:
     args = _parse_args()
     result = list_models()
-    Path(args.output).write_text(_format_models_markdown(result), encoding="utf-8")
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(_format_models_markdown(result), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
     print(f"Saved models list to: {args.output}")
 

@@ -7,9 +7,9 @@
     "function_call": "auto"
   },
   "function_files": [
-    "periodic_task_function.json",
-    "list_periodic_tasks_function.json",
-    "delete_periodic_task_function.json"
+    "input/periodic_task_function.json",
+    "input/list_periodic_tasks_function.json",
+    "input/delete_periodic_task_function.json"
   ],
   "mcp": {
     "enabled": false,

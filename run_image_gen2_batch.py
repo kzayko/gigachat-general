@@ -1,22 +1,26 @@
 import argparse
+import shutil
+import sys
 import time
 from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook
-
-from chat_completions_api import chat_completions_version_label
-from giga_common import configure_console_utf8
+from chat_completions_api import (
+    DEFAULT_CURL_LOG_FILE,
+    chat_completions_version_label,
+)
+from giga_common import OUTPUT_DIR, configure_console_utf8
 from chat_completions_image_gen2 import (
     DEFAULT_FUNCTION_JSON,
     DEFAULT_MODEL,
     extract_assistant_message,
+    get_function_name,
     load_function_object,
     run_function_calling_roundtrip,
 )
 
-DEFAULT_OUTPUT = Path(__file__).with_name("model_result.xlsx")
-
+DEFAULT_OUTPUT = OUTPUT_DIR / "model_result.xlsx"
 DRAWING_PROMPTS = [
     "Нарисуй розового кота на фоне заката",
     "Изобрази Чебурашку на фоне рассвета",
@@ -131,14 +135,17 @@ DRAWING_PROMPTS = [
 
 
 def _extract_final_answer(result: dict[str, Any]) -> str:
-    if result.get("step") == "unexpected_function":
+    step = result.get("step")
+
+    if step == "unexpected_function":
         expected = result.get("function_name", "?")
         called = result.get("called_function_name", "?")
-        return (
-            f"Модель вызвала {called} вместо функции из json ({expected})"
-        )
+        return f"Модель вызвала {called} вместо функции из json ({expected})"
 
-    if result.get("step") == "complete":
+    if step == "first_only":
+        return "Модель не вызвала функцию генерации изображения"
+
+    if step == "complete":
         final_message = result.get("final_message", {})
         if isinstance(final_message, dict):
             content = final_message.get("content", "")
@@ -160,7 +167,89 @@ def _extract_final_answer(result: dict[str, Any]) -> str:
     return "Модель не вызвала функцию генерации изображения"
 
 
+def resolve_output_path(path: Path) -> Path:
+    if not path.exists():
+        return path
+    index = 1
+    while True:
+        candidate = path.with_name(f"{path.stem}_{index}{path.suffix}")
+        if not candidate.exists():
+            return candidate
+        index += 1
+
+
+def _truncate_cell(text: str, width: int) -> str:
+    normalized = " ".join(str(text).split())
+    if width <= 1:
+        return normalized[:width]
+    if len(normalized) <= width:
+        return normalized.ljust(width)
+    return normalized[: width - 1] + "…"
+
+
+def _monitor_column_widths() -> tuple[int, int, int]:
+    terminal_width = shutil.get_terminal_size((120, 24)).columns
+    col_no = 4
+    col_prompt = max(24, min(42, (terminal_width - col_no - 3) // 2))
+    col_answer = max(24, terminal_width - col_no - col_prompt - 6)
+    return col_no, col_prompt, col_answer
+
+
+def _enable_ansi_console() -> None:
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        handle = ctypes.windll.kernel32.GetStdHandle(-11)
+        mode = ctypes.c_uint32()
+        ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode))
+        ctypes.windll.kernel32.SetConsoleMode(handle, mode.value | 0x0004)
+    except Exception:
+        pass
+
+
+def _build_monitor_table_lines(
+    rows: list[tuple[int, str, str]],
+    total: int,
+) -> list[str]:
+    col_no, col_prompt, col_answer = _monitor_column_widths()
+    lines = [f"Прогресс: {len(rows)}/{total}", ""]
+    header = (
+        f"{'№':<{col_no}} | "
+        f"{'запрос':<{col_prompt}} | "
+        f"{'ответ':<{col_answer}}"
+    )
+    separator = "-" * len(header)
+    lines = [header, separator]
+    for index, prompt, answer in rows:
+        lines.append(
+            f"{str(index):<{col_no}} | "
+            f"{_truncate_cell(prompt, col_prompt)} | "
+            f"{_truncate_cell(answer, col_answer)}"
+        )
+    return lines
+
+
+class MonitorTable:
+    def __init__(self, total: int) -> None:
+        self._total = total
+        self._prev_line_count = 0
+
+    def render(self, rows: list[tuple[int, str, str]]) -> None:
+        lines = _build_monitor_table_lines(rows, self._total)
+        if self._prev_line_count:
+            sys.stdout.write(f"\033[{self._prev_line_count}F")
+        for line in lines:
+            sys.stdout.write("\033[2K")
+            sys.stdout.write(line)
+            sys.stdout.write("\n")
+        sys.stdout.flush()
+        self._prev_line_count = len(lines)
+
+
 def _save_rows(path: Path, rows: list[tuple[int, str, str]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "results"
@@ -189,13 +278,14 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output",
         default=str(DEFAULT_OUTPUT),
-        help="Output xlsx file path",
+        help="Output xlsx base path; if exists, model_result_1.xlsx, _2, ... is used",
     )
     return parser.parse_args()
 
 
 def main() -> None:
     configure_console_utf8()
+    _enable_ansi_console()
     args = _parse_args()
     prompts = DRAWING_PROMPTS[: args.count]
     if len(prompts) < args.count:
@@ -204,15 +294,19 @@ def main() -> None:
         )
 
     function_object = load_function_object(Path(args.function_json_file))
-    output_path = Path(args.output)
+    function_name = get_function_name(function_object)
+    output_path = resolve_output_path(Path(args.output))
     rows: list[tuple[int, str, str]] = []
 
     print(f"Запуск {len(prompts)} запросов, модель: {args.model}")
     print(f"API: chat/completions {chat_completions_version_label()}")
-    print(f"Результат будет сохранён в: {output_path}")
+    print(f"function from json: {function_name}")
+    print(f"curl-лог: {DEFAULT_CURL_LOG_FILE.resolve()}")
+    print(f"Результат будет сохранён в: {output_path.resolve()}")
+    print()
+    monitor = MonitorTable(total=len(prompts))
 
     for index, prompt in enumerate(prompts, start=1):
-        print(f"[{index}/{len(prompts)}] {prompt}")
         try:
             result = run_function_calling_roundtrip(
                 prompt=prompt,
@@ -225,12 +319,12 @@ def main() -> None:
 
         rows.append((index, prompt, answer))
         _save_rows(output_path, rows)
+        monitor.render(rows)
 
         if index < len(prompts):
             time.sleep(0.5)
 
+    print()
     print(f"Готово. Сохранено {len(rows)} строк в {output_path}")
-
-
 if __name__ == "__main__":
     main()

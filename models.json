@@ -20,12 +20,6 @@
       "type": "chat"
     },
     {
-      "id": "GigaChat-2-Reasoning",
-      "object": "model",
-      "owned_by": "salutedevices",
-      "type": "chat"
-    },
-    {
       "id": "GigaChat-3-Lightning",
       "object": "model",
       "owned_by": "salutedevices",
@@ -50,7 +44,19 @@
       "type": "chat"
     },
     {
-      "id": "GigaFilter-SafetySearch",
+      "id": "GigaChat-3.5-432B-A28B",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaChat-3.5-432B-A28B-no-fallback",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "chat"
+    },
+    {
+      "id": "GigaFilter",
       "object": "model",
       "owned_by": "salutedevices",
       "type": "filter"
@@ -78,7 +84,13 @@
       "object": "model",
       "owned_by": "salutedevices",
       "type": "embedder"
+    },
+    {
+      "id": "Qwen3-0.6B",
+      "object": "model",
+      "owned_by": "salutedevices",
+      "type": "reranker"
     }
   ]
 }
-Saved models list to: models.md
+Saved models list to: D:\OneDrive\code\giga\general\output\models.md

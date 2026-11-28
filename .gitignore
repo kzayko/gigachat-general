@@ -29,7 +29,7 @@ temp/
 chat_sessions/
 periodic_tasks_db.json
 results/
+input/
 output/
-outputs/
 artifacts/
 reports/

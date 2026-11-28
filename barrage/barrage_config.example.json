@@ -1,0 +1,32 @@
+{
+  "model": "GigaChat-3-Pro",
+  "system_prompt": "Ты полезный ассистент. Если нужна погода — вызывай функцию weather_forecast.",
+  "functions": [
+    {
+      "name": "weather_forecast",
+      "description": "Возвращает прогноз погоды на заданный период",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "Город или регион, например Moscow"
+          },
+          "num_days": {
+            "type": "integer",
+            "description": "Количество дней прогноза"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["celsius", "fahrenheit"],
+            "description": "Единицы температуры"
+          }
+        },
+        "required": ["location", "num_days"]
+      }
+    }
+  ],
+  "function_call": "auto",
+  "temperature": 0.7,
+  "max_tokens": 1024
+}

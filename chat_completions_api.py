@@ -1,4 +1,9 @@
 import json
+import os
+import shlex
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import requests
@@ -268,6 +273,90 @@ def chat_completions_url() -> str:
     return f"{get_host()}/v1/chat/completions"
 
 
+from giga_common import OUTPUT_DIR
+
+DEFAULT_CURL_LOG_FILE = OUTPUT_DIR / "log.txt"
+
+
+def _curl_logging_enabled() -> bool:
+    raw = os.getenv("CHAT_COMPLETIONS_CURL_LOG", "1").strip().lower()
+    return raw not in {"0", "false", "no", "off"}
+
+
+def _curl_log_file() -> Path:
+    raw = os.getenv("CHAT_COMPLETIONS_CURL_LOG_FILE", "").strip()
+    if raw:
+        return Path(raw)
+    return DEFAULT_CURL_LOG_FILE
+
+
+def _curl_log_to_stderr() -> bool:
+    raw = os.getenv("CHAT_COMPLETIONS_CURL_LOG_STDERR", "").strip().lower()
+    return raw in {"1", "true", "yes"}
+
+
+def _append_utf8_log(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
+def _mask_headers_for_curl(headers: dict[str, str]) -> dict[str, str]:
+    masked = dict(headers)
+    show_full_token = os.getenv("CHAT_COMPLETIONS_CURL_LOG_FULL_TOKEN", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    auth = masked.get("Authorization", "")
+    if auth.startswith("Bearer ") and not show_full_token:
+        masked["Authorization"] = "Bearer <token>"
+    return masked
+
+
+def format_curl_post(url: str, headers: dict[str, str], payload: dict[str, Any]) -> str:
+    body = json.dumps(payload, ensure_ascii=False)
+    lines = [f"curl -X POST {shlex.quote(url)} --insecure \\"]
+    for index, (key, value) in enumerate(headers.items()):
+        suffix = " \\" if index < len(headers) - 1 or body else ""
+        lines.append(f"  -H {shlex.quote(f'{key}: {value}')}{suffix}")
+    lines.append(f"  -d {shlex.quote(body)}")
+    return "\n".join(lines)
+
+
+def format_curl_response(status_code: int, payload: Any) -> str:
+    if isinstance(payload, (dict, list)):
+        body = json.dumps(payload, ensure_ascii=False, indent=2)
+    else:
+        body = str(payload)
+    return f"# response HTTP {status_code}\n{body}"
+
+
+def _log_chat_completions_curl(
+    *,
+    url: str,
+    headers: dict[str, str],
+    request_payload: dict[str, Any],
+    status_code: int,
+    response_payload: Any,
+) -> None:
+    timestamp = datetime.now(timezone.utc).isoformat()
+    request_curl = format_curl_post(url, _mask_headers_for_curl(headers), request_payload)
+    response_curl = format_curl_response(status_code, response_payload)
+    block = "\n".join(
+        [
+            f"=== chat/completions {chat_completions_version_label()} {timestamp} ===",
+            "# request",
+            request_curl,
+            response_curl,
+            "",
+        ]
+    )
+    _append_utf8_log(_curl_log_file(), block)
+    if _curl_log_to_stderr():
+        print(block, file=sys.stderr, flush=True)
+
+
 def post_chat_completions(payload: dict[str, Any], *, timeout: int = 60) -> dict[str, Any]:
     version = get_chat_completions_version()
     if version == 2:
@@ -275,15 +364,31 @@ def post_chat_completions(payload: dict[str, Any], *, timeout: int = 60) -> dict
     else:
         request_payload = payload
 
+    url = chat_completions_url()
+    headers = auth_headers()
     response = requests.post(
-        chat_completions_url(),
+        url,
         json=request_payload,
-        headers=auth_headers(),
+        headers=headers,
         verify=False,
         timeout=timeout,
     )
+
+    try:
+        data: Any = response.json()
+    except ValueError:
+        data = {"_raw_text": response.text}
+
+    if _curl_logging_enabled():
+        _log_chat_completions_curl(
+            url=url,
+            headers=headers,
+            request_payload=request_payload,
+            status_code=response.status_code,
+            response_payload=data,
+        )
+
     response.raise_for_status()
-    data = response.json()
     if version == 2:
         return convert_response_v2_to_v1(data)
     return data

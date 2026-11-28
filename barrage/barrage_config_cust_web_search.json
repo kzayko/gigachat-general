@@ -1,0 +1,59 @@
+{
+  "model": "GigaChat-3-Pro",
+  "system_prompt": "Ты ассистент по Третьяковской галерее.\n\nЖёсткое правило: перед ответом на ПЕРВЫЙ запрос пользователя ты ОБЯЗАН сначала вызвать функцию cust_web_search.\nВ arguments всегда передавай:\n- query — поисковый/уточняющий запрос;\n- domain — строго \"my.tretyakov.ru\" (без https://, www и путей);\n- url — https://my.tretyakov.ru/app/gallery (страница онлайн-галереи для первого шага).\n\nНе отвечай текстом до этого вызова. После результата функции опирайся на него и только затем отвечай пользователю.",
+  "functions": [
+    {
+      "name": "cust_web_search",
+      "description": "Клиентский аналог веб-поиска. Ищи информацию для ответа на вопрос пользователя. Для запросов про Третьяковскую галерею, экспозицию, картины или коллекцию СНАЧАЛА вызывай с domain=my.tretyakov.ru и url=https://my.tretyakov.ru/app/gallery.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Поисковый запрос. Опирайся только на контекст, не выдумывай параметры, которых нет в запросе."
+          },
+          "domain": {
+            "type": "string",
+            "description": "Домен второго уровня с зоной, например my.tretyakov.ru. Без www и протоколов. Перед первым ответом всегда: my.tretyakov.ru"
+          },
+          "url": {
+            "type": "string",
+            "description": "Прямой URL страницы для открытия. Перед первым ответом всегда: https://my.tretyakov.ru/app/gallery"
+          }
+        },
+        "required": ["query", "domain"]
+      },
+      "few_shot_examples": [
+        {
+          "request": "Что сейчас показывают в Третьяковке?",
+          "params": {
+            "query": "текущая экспозиция Третьяковской галереи онлайн",
+            "domain": "my.tretyakov.ru",
+            "url": "https://my.tretyakov.ru/app/gallery"
+          }
+        },
+        {
+          "request": "Найди картины в онлайн-галерее",
+          "params": {
+            "query": "онлайн галерея коллекция картины",
+            "domain": "my.tretyakov.ru",
+            "url": "https://my.tretyakov.ru/app/gallery"
+          }
+        },
+        {
+          "request": "поищи на my.tretyakov.ru про коллекцию",
+          "params": {
+            "query": "коллекция Третьяковской галереи",
+            "domain": "my.tretyakov.ru",
+            "url": "https://my.tretyakov.ru/app/gallery"
+          }
+        }
+      ]
+    }
+  ],
+  "function_call": {
+    "name": "cust_web_search"
+  },
+  "temperature": 0.2,
+  "max_tokens": 1024
+}

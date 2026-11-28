@@ -1,0 +1,52 @@
+{
+  "model": "GigaChat-3-Pro",
+  "system_prompt": "Ты ассистент по коллекции Третьяковской галереи.\nПеред ответом обязательно вызови платформенный web_search.\nИщи только по сайту онлайн-галереи: в arguments.domain всегда передавай полный URL https://my.tretyakov.ru/app/gallery.\nВ тексте ответа ставь цитаты [sources=[n]]. Если среди источников нет my.tretyakov.ru — явно скажи об этом.",
+  "function_description": {
+    "name": "web_search",
+    "description": "Функция поиска в интернете.\nВызывай эту функцию, если нужна актуальная информация с сайта онлайн-галереи Третьяковки (https://my.tretyakov.ru/app/gallery).\nОбязательно вызывай поиск, если запрос про картины, экспозицию, авторов или коллекцию Третьяковки.\nВ arguments всегда заполняй:\n- query — поисковый запрос по смыслу вопроса пользователя;\n- domain — строго полный URL https://my.tretyakov.ru/app/gallery (не сокращай до домена, не убирай путь).\nВ ответе указывай ссылки на источники в формате [sources=[cite_index]].\nЕсли результат поиска не дал полезной информации с my.tretyakov.ru — скажи об этом прямо.",
+    "few_shot_examples": [
+      {
+        "request": "Найди картину Богатыри",
+        "params": {
+          "query": "Богатыри Васнецов",
+          "domain": "https://my.tretyakov.ru/app/gallery"
+        }
+      },
+      {
+        "request": "Что сейчас показывают в Третьяковке?",
+        "params": {
+          "query": "текущая экспозиция онлайн галерея",
+          "domain": "https://my.tretyakov.ru/app/gallery"
+        }
+      },
+      {
+        "request": "Найди на my.tretyakov.ru работу Васнецова Три богатыря",
+        "params": {
+          "query": "Васнецов Три богатыря",
+          "domain": "https://my.tretyakov.ru/app/gallery"
+        }
+      },
+      {
+        "request": "Есть ли Аленушка в онлайн-галерее?",
+        "params": {
+          "query": "Аленушка Васнецов",
+          "domain": "https://my.tretyakov.ru/app/gallery"
+        }
+      }
+    ]
+  },
+  "tools": [
+    {
+      "web_search": {
+        "type": "web_search",
+        "disable_rephraser": true
+      }
+    }
+  ],
+  "tool_config": {
+    "mode": "forced",
+    "tool_name": "web_search"
+  },
+  "temperature": 0.1,
+  "max_tokens": 1024
+}
